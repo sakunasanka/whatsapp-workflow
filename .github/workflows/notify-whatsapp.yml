@@ -1,0 +1,28 @@
+name: Notify WhatsApp on Deploy
+
+on:
+  # Trigger after your main deployment workflow completes
+  workflow_run:
+    workflows: ["Notify Whatsapp"]
+    types:
+      - completed
+
+  # Or trigger manually for testing
+  workflow_dispatch:
+
+jobs:
+  notify-whatsapp:
+    runs-on: ubuntu-latest
+    # Optional: only notify on success
+    if: ${{ github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch' }}
+
+    steps:
+      - name: Notify WhatsApp Group
+        run: |
+          curl -X POST "${{ secrets.WA_BOT_URL }}/send-group-msg" \
+            -H "Content-Type: application/json" \
+            -d '{
+              "groupId": "${{ secrets.WA_GROUP_ID }}",
+              "message": "🚀 *Deployment Complete!*\n\nRepo: `${{ github.repository }}`\nBranch: `${{ github.ref_name }}`\nTriggered by: ${{ github.actor }}\n\n✅ Build successful!",
+              "secret": "${{ secrets.WA_BOT_SECRET }}"
+            }'
