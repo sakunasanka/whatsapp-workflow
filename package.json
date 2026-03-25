@@ -4,9 +4,10 @@
   "description": "WhatsApp bot that sends group messages triggered by GitHub Actions",
   "main": "index.js",
   "scripts": {
-    "start": "node index.js",
+    "start": "node moodle-poller.js",
     "poll": "node moodle-poller.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "node index.js"
   },
   "keywords": [],
   "author": "",
