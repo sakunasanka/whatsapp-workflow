@@ -1,4 +1,5 @@
 require('dotenv').config();
+const https = require('https');
 
 // Debug: Print which env vars are loaded (hidden values)
 console.log('🔍 Environment Check:');
@@ -12,12 +13,15 @@ const { wrapper } = require('axios-cookiejar-support');
 const { CookieJar } = require('tough-cookie');
 
 // ── Config (all from .env) ────────────────────────────────────────
-const MOODLE_URL = (process.env.MOODLE_URL || '').replace(/\/$/, '');
-const MOODLE_USER = process.env.MOODLE_USERNAME;
-const MOODLE_PASS = process.env.MOODLE_PASSWORD;
-const BOT_URL = process.env.BOT_NOTIFY_URL || 'http://localhost:3001/moodle-notify';
-const BOT_SECRET = process.env.WA_BOT_SECRET;
-const POLL_INTERVAL = parseInt(process.env.POLL_INTERVAL_MS || '60000', 10);
+const MOODLE_URL      = (process.env.MOODLE_URL || '').replace(/\/$/, '');
+const MOODLE_USER     = process.env.MOODLE_USERNAME;
+const MOODLE_PASS     = process.env.MOODLE_PASSWORD;
+const BOT_URL         = process.env.BOT_NOTIFY_URL || 'http://localhost:3001/moodle-notify';
+const BOT_SECRET      = process.env.WA_BOT_SECRET;
+const POLL_INTERVAL   = parseInt(process.env.POLL_INTERVAL_MS || '60000', 10);
+// GitHub Actions dispatch config
+const GITHUB_TOKEN    = process.env.GITHUB_ACCESS_TOKEN;
+const GITHUB_REPO     = process.env.GITHUB_REPO || 'sakunasanka/whatsapp-workflow'; // e.g. owner/repo
 // ─────────────────────────────────────────────────────────────────
 
 if (!MOODLE_URL || !MOODLE_USER || !MOODLE_PASS || !BOT_SECRET) {
@@ -85,7 +89,7 @@ async function fetchNotifications() {
     return [];
 }
 
-// ── Step 3: Forward to WhatsApp bot ────────────────────────────────
+// ── Step 3a: Forward to local WhatsApp bot ──────────────────────────
 async function notifyWhatsApp(title, message) {
     try {
         const res = await axios.post(BOT_URL, { title, message, secret: BOT_SECRET });
@@ -93,6 +97,51 @@ async function notifyWhatsApp(title, message) {
     } catch (err) {
         console.error('❌  Failed to call bot endpoint:', err.message);
     }
+}
+
+// ── Step 3b: Trigger GitHub Actions workflow with the message ────────
+function triggerGitHubWorkflow(message) {
+    return new Promise((resolve, reject) => {
+        if (!GITHUB_TOKEN) {
+            console.warn('⚠️  GITHUB_ACCESS_TOKEN not set — skipping GitHub dispatch');
+            return resolve();
+        }
+
+        const body = JSON.stringify({
+            event_type: 'trigger-attendance',
+            client_payload: { message },
+        });
+
+        const options = {
+            hostname: 'api.github.com',
+            path:     `/repos/${GITHUB_REPO}/dispatches`,
+            method:   'POST',
+            headers: {
+                'Accept':               'application/vnd.github+json',
+                'Authorization':        `Bearer ${GITHUB_TOKEN}`,
+                'X-GitHub-Api-Version': '2022-11-28',
+                'Content-Type':         'application/json',
+                'User-Agent':           'moodle-poller',
+            },
+        };
+
+        const req = https.request(options, (res) => {
+            if (res.statusCode === 204) {
+                console.log('✅  GitHub Actions workflow triggered.');
+            } else {
+                console.error(`❌  GitHub dispatch failed with status ${res.statusCode}`);
+            }
+            resolve();
+        });
+
+        req.on('error', (err) => {
+            console.error('❌  GitHub dispatch request error:', err.message);
+            resolve(); // don't crash the poller
+        });
+
+        req.write(body);
+        req.end();
+    });
 }
 
 // ── Main polling loop ───────────────────────────────────────────────
@@ -115,10 +164,18 @@ async function poll() {
 
         if (latestId !== lastSeenId) {
             lastSeenId = latestId;
-            const title = latest.subject || latest.smallmessage || 'New Moodle Notification';
+            const title   = latest.subject || latest.smallmessage || 'New Moodle Notification';
             const message = (latest.fullmessagehtml || latest.fullmessage || latest.smallmessage || '').replace(/<[^>]+>/g, '').substring(0, 400);
             console.log(`🔔  New notification: "${title}"`);
-            await notifyWhatsApp(title, message);
+
+            // Build a formatted WhatsApp message from the notification
+            const waMessage = `🔔 *New Moodle Notification*\n\n*${title}*\n${message}`;
+
+            // Send via local bot AND trigger the GitHub Actions workflow
+            await Promise.all([
+                notifyWhatsApp(title, message),
+                triggerGitHubWorkflow(waMessage),
+            ]);
         }
     } catch (err) {
         console.error('⚠️  Poll error:', err.message);

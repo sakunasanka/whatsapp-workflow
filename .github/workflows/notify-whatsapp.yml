@@ -1,28 +1,32 @@
 name: Notify WhatsApp on Deploy
 
 on:
-  # Trigger after your main deployment workflow completes
-  workflow_run:
-    workflows: ["Notify Whatsapp"]
-    types:
-      - completed
+  # Triggered by init.js via repository_dispatch
+  repository_dispatch:
+    types: [trigger-attendance]
 
-  # Or trigger manually for testing
+  # Or trigger manually for testing (from GitHub UI)
   workflow_dispatch:
+    inputs:
+      message:
+        description: 'Message to send to the WhatsApp group'
+        required: false
+        default: '🔔 Workflow triggered manually from GitHub.'
 
 jobs:
   notify-whatsapp:
     runs-on: ubuntu-latest
-    # Optional: only notify on success
-    if: ${{ github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch' }}
 
     steps:
       - name: Notify WhatsApp Group
         run: |
+          # Use message from client_payload (init.js) or workflow_dispatch input
+          MESSAGE="${{ github.event.client_payload.message || github.event.inputs.message || '🔔 Workflow triggered.' }}"
+
           curl -X POST "${{ secrets.WA_BOT_URL }}/send-group-msg" \
             -H "Content-Type: application/json" \
-            -d '{
-              "groupId": "${{ secrets.WA_GROUP_ID }}",
-              "message": "🚀 *Deployment Complete!*\n\nRepo: `${{ github.repository }}`\nBranch: `${{ github.ref_name }}`\nTriggered by: ${{ github.actor }}\n\n✅ Build successful!",
-              "secret": "${{ secrets.WA_BOT_SECRET }}"
-            }'
+            -d "{
+              \"groupId\": \"${{ secrets.WA_GROUP_ID }}\",
+              \"message\": \"$MESSAGE\",
+              \"secret\": \"${{ secrets.WA_BOT_SECRET }}\"
+            }"
