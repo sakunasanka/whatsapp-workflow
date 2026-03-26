@@ -1,4 +1,12 @@
 require('dotenv').config();
+
+// Debug: Print which env vars are loaded (hidden values)
+console.log('🔍 Environment Check:');
+console.log('MOODLE_URL exists?', !!process.env.MOODLE_URL);
+console.log('MOODLE_USERNAME exists?', !!process.env.MOODLE_USERNAME);
+console.log('MOODLE_PASSWORD exists?', !!process.env.MOODLE_PASSWORD);
+console.log('WA_BOT_SECRET exists?', !!process.env.WA_BOT_SECRET);
+
 const axios = require('axios');
 const { wrapper } = require('axios-cookiejar-support');
 const { CookieJar } = require('tough-cookie');
