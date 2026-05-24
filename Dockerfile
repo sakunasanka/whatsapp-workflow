@@ -13,8 +13,10 @@ COPY . .
 # Expose port (Choreo will map this using the PORT environment variable)
 EXPOSE 3001
 
-# Run as a non-root user (important for Puppeteer and Choreo security policies)
-# The ghcr.io/puppeteer/puppeteer image provides 'pptruser'
-USER pptruser
+# Run as a non-root user (Choreo requires UID between 10000 and 20000)
+RUN groupadd -g 10001 choreo \
+    && useradd -u 10001 -g choreo -m choreo \
+    && chown -R choreo:choreo /app
+USER 10001
 
 CMD ["npm", "start"]
