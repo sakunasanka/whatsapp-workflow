@@ -164,8 +164,12 @@ async function poll() {
 
         if (latestId !== lastSeenId) {
             lastSeenId = latestId;
-            const title   = latest.subject || latest.smallmessage || 'New Moodle Notification';
-            const message = (latest.fullmessagehtml || latest.fullmessage || latest.smallmessage || '').replace(/<[^>]+>/g, '').substring(0, 400);
+            
+            // Ignore Moodle's automatic login alerts for the bot itself
+            if (latest.eventtype === 'newlogin') return;
+
+            const title   = latest.subject || latest.shortenedsubject || 'New Moodle Notification';
+            const message = (latest.fullmessage || latest.fullmessagehtml || latest.smallmessage || '').replace(/<[^>]+>/g, '').substring(0, 400);
             console.log(`🔔  New notification: "${title}"`);
 
             // Build a formatted WhatsApp message from the notification
