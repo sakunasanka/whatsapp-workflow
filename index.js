@@ -205,12 +205,27 @@ function startMoodlePoller() {
 
     async function login() {
         console.log('🔐  Logging into Moodle...');
+        
+        // Ensure credentials exist before trying to login
+        if (!MOODLE_USER || !MOODLE_PASS) {
+            throw new Error('MOODLE_USERNAME or MOODLE_PASSWORD missing in env vars');
+        }
+
         const loginPage   = await http.get(`${MOODLE_URL}/login/index.php`);
         const tokenMatch  = loginPage.data.match(/<input\s+[^>]*name="logintoken"\s+[^>]*value="([^"]+)"/i) ||
                             loginPage.data.match(/value="([^"]+)"\s+[^>]*name="logintoken"/i);
         const logintoken  = tokenMatch ? tokenMatch[1] : '';
 
-        const body = new URLSearchParams({ username: MOODLE_USER, password: MOODLE_PASS, logintoken, anchor: '' });
+        // Strip quotes if accidentally included in .env
+        const cleanUser = MOODLE_USER.replace(/^"|"$/g, '').replace(/^'|'$/g, '');
+        const cleanPass = MOODLE_PASS.replace(/^"|"$/g, '').replace(/^'|'$/g, '');
+
+        const body = new URLSearchParams({ 
+            username: cleanUser, 
+            password: cleanPass, 
+            logintoken, 
+            anchor: '' 
+        });
         await http.post(`${MOODLE_URL}/login/index.php`, body.toString(), {
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         });
