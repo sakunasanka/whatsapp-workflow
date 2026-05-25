@@ -28,23 +28,14 @@ const POLL_INTERVAL  = parseInt(process.env.POLL_INTERVAL_MS || '60000', 10);
 //  WhatsApp Client Setup
 // ─────────────────────────────────────────────
 function getChromePath() {
+    // If explicitly set via env var (set in Dockerfile), always use that
     if (process.env.PUPPETEER_EXECUTABLE_PATH) return process.env.PUPPETEER_EXECUTABLE_PATH;
+
     const { platform } = process;
     if (platform === 'darwin') return '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
     if (platform === 'win32') return 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-    
-    // Linux fallbacks for Docker
-    const fs = require('fs');
-    const linuxPaths = [
-        '/usr/bin/google-chrome',
-        '/usr/bin/google-chrome-stable',
-        '/usr/bin/chromium',
-        '/usr/bin/chromium-browser',
-        '/opt/google/chrome/google-chrome'
-    ];
-    for (const p of linuxPaths) {
-        if (fs.existsSync(p)) return p;
-    }
+
+    // Linux fallback
     return '/usr/bin/chromium';
 }
 
@@ -55,11 +46,11 @@ const waClient = new Client({
         args: [
             '--no-sandbox',
             '--disable-setuid-sandbox',
-            '--disable-crash-reporter',
             '--disable-gpu',
             '--disable-dev-shm-usage',
             '--disable-extensions',
             '--no-first-run',
+            '--disable-breakpad',
         ],
     },
 });
