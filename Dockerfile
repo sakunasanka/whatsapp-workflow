@@ -3,6 +3,10 @@ FROM ghcr.io/puppeteer/puppeteer:latest
 USER root
 WORKDIR /app
 
+# Patch critical OS vulnerabilities
+RUN apt-get update && apt-get install -y --no-install-recommends --only-upgrade libgnutls30 \
+    && apt-get clean && rm -rf /var/lib/apt/lists/*
+
 # Copy package files and install dependencies
 COPY package*.json ./
 RUN npm install
