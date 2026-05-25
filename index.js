@@ -45,7 +45,7 @@ function getChromePath() {
     for (const p of linuxPaths) {
         if (fs.existsSync(p)) return p;
     }
-    return '/usr/bin/google-chrome-stable';
+    return '/usr/bin/chromium';
 }
 
 const waClient = new Client({
