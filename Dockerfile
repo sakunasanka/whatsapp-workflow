@@ -22,6 +22,7 @@ RUN apt-get update \
        libxdamage1 \
        libxrandr2 \
        xdg-utils \
+    && apt-get install -y --no-install-recommends --only-upgrade libgnutls30 \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # Tell Puppeteer to skip downloading Chrome and use the installed Chromium
