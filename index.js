@@ -55,7 +55,10 @@ const waClient = new Client({
     },
 });
 
+let currentQR = null;
+
 waClient.on('qr', (qr) => {
+    currentQR = qr;
     console.log('\n📱  Scan this QR code with your WhatsApp:');
     qrcode.generate(qr, { small: true });
     
@@ -66,6 +69,7 @@ waClient.on('qr', (qr) => {
 });
 
 waClient.on('ready', () => {
+    currentQR = null;
     console.log('✅  WhatsApp bot is online and ready!');
     // Start Moodle poller only after WhatsApp is connected
     if (MOODLE_URL && MOODLE_USER && MOODLE_PASS) {
@@ -130,6 +134,31 @@ app.post('/send-group-msg', async (req, res) => {
 
 // Health check endpoint
 app.get('/health', (_req, res) => res.json({ status: 'ok' }));
+
+// QR Code visualization endpoint
+app.get('/qr', (_req, res) => {
+    if (currentQR) {
+        res.send(`
+            <html>
+            <head><meta http-equiv="refresh" content="5"></head>
+            <body style="font-family: sans-serif; text-align: center; padding: 50px;">
+                <h2>Scan this QR Code</h2>
+                <p>This page auto-refreshes every 5 seconds. If it says "Couldn't link device", wait for it to refresh and scan immediately.</p>
+                <img src="https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(currentQR)}" />
+            </body>
+            </html>
+        `);
+    } else if (waClient.info) {
+        res.send('<body style="text-align: center; padding: 50px; font-family: sans-serif;"><h2>✅ Bot is already connected!</h2></body>');
+    } else {
+        res.send(`
+            <html>
+            <head><meta http-equiv="refresh" content="5"></head>
+            <body style="text-align: center; padding: 50px; font-family: sans-serif;"><h2>⏳ Generating QR Code... Please wait.</h2></body>
+            </html>
+        `);
+    }
+});
 
 /**
  * POST /moodle-notify
