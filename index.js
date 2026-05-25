@@ -36,7 +36,7 @@ function getChromePath() {
 }
 
 const waClient = new Client({
-    authStrategy: new LocalAuth(),
+    authStrategy: new LocalAuth({ dataPath: '/tmp/.wwebjs_auth' }),
     puppeteer: {
         executablePath: getChromePath(),
         args: ['--no-sandbox', '--disable-setuid-sandbox'],
