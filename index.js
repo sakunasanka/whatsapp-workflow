@@ -32,6 +32,19 @@ function getChromePath() {
     const { platform } = process;
     if (platform === 'darwin') return '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
     if (platform === 'win32') return 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+    
+    // Linux fallbacks for Docker
+    const fs = require('fs');
+    const linuxPaths = [
+        '/usr/bin/google-chrome',
+        '/usr/bin/google-chrome-stable',
+        '/usr/bin/chromium',
+        '/usr/bin/chromium-browser',
+        '/opt/google/chrome/google-chrome'
+    ];
+    for (const p of linuxPaths) {
+        if (fs.existsSync(p)) return p;
+    }
     return '/usr/bin/google-chrome-stable';
 }
 
