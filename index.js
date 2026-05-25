@@ -60,7 +60,9 @@ waClient.on('qr', (qr) => {
     qrcode.generate(qr, { small: true });
     
     console.log('\n🔗  Or use this link to generate the QR code in your browser:');
-    console.log(`https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(qr)}\n`);
+    console.log(`https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(qr)}`);
+    console.log('\n📄  Raw QR String (Copy and paste into any QR generator):');
+    console.log(`${qr}\n`);
 });
 
 waClient.on('ready', () => {
