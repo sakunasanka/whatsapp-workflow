@@ -1,36 +1,24 @@
-// This script manually triggers a fake Moodle notification to the WhatsApp bot.
-// Run this to test the bot pipeline (Moodle Poller -> Express Bot -> WhatsApp).
-
-require('dotenv').config();
+// Explicit live test: sends ONE message to WA_GROUP_ID via the running bot.
+require('dotenv').config({ quiet: true });
 const axios = require('axios');
+const { readConfig, requireConfig } = require('./lib/config');
 
-const BOT_URL = process.env.BOT_NOTIFY_URL || 'http://localhost:3001/moodle-notify';
-const BOT_SECRET = process.env.WA_BOT_SECRET;
-
-async function sendTestNotification() {
-    console.log('🚀 Sending simulated notification to WhatsApp bot...');
-    
-    const payload = {
-        title: '🧪 Test Moodle Alert',
-        message: 'This is a manual test message to verify the WhatsApp bot is forwarding correctly. If you see this, the pipeline works!',
-        secret: BOT_SECRET
-    };
-
-    try {
-        const response = await axios.post(BOT_URL, payload);
-        console.log('✅ Success! The bot server accepted the request.');
-        console.log('👉 Check your WhatsApp group now.');
-        console.log('Response:', response.data);
-    } catch (error) {
-        console.error('❌ Failed to send notification:', error.message);
-        
-        if (error.code === 'ECONNREFUSED') {
-            console.error('\n⚠️  Could not connect to the bot server (localhost:3001).');
-            console.error('Make sure you have "node index.js" running in another terminal!');
-        } else if (error.response) {
-            console.error('Bot server returned error:', error.response.status, error.response.data);
-        }
-    }
+async function main() {
+    const config = readConfig();
+    requireConfig(config, ['secret']);
+    console.log('Sending one simulated VLE alert to the configured WhatsApp destination...');
+    const response = await axios.post(config.botUrl, {
+        title: 'Test VLE Alert',
+        message: 'Test message: the bot can deliver to WhatsApp. VLE login is checked separately with npm run check:vle.',
+        secret: config.secret,
+    }, { timeout: 20000 });
+    if (response.data?.status !== 'success') throw new Error('Bot did not confirm delivery.');
+    console.log('Bot confirmed delivery. Check WhatsApp on your phone.');
 }
 
-sendTestNotification();
+if (require.main === module) main().catch(error => {
+    console.error(`Test failed: ${error.response ? `HTTP ${error.response.status}` : error.code || error.message}`);
+    console.error('Run npm start in another terminal and wait for WhatsApp to be ready.');
+    process.exitCode = 1;
+});
+module.exports = { main };

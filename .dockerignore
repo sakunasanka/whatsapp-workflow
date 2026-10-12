@@ -5,3 +5,7 @@ node_modules
 .DS_Store
 .git
 .gitignore
+.moodle-state.json
+.moodle-state.json.*.tmp
+.moodle-state.json.email
+.moodle-state.json.email.*.tmp

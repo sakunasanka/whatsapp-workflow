@@ -3,3 +3,7 @@ node_modules/
 .wwebjs_cache/
 .env
 *.log
+.moodle-state.json
+.moodle-state.json.*.tmp
+.moodle-state.json.email
+.moodle-state.json.email.*.tmp
