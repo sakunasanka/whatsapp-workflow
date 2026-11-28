@@ -26,6 +26,9 @@ test('email goes to the configured recipient; verify never sends a message', asy
     await email.send('Assignment\r\nupdate', 'Due tomorrow');
     assert.equal(sent[0].from, 'sender@example.test'); assert.equal(sent[0].to, 'me@example.test');
     assert.equal(sent[0].subject, '[VLE] Assignment update'); assert.match(sent[0].text, /Due tomorrow/);
+    await email.sendResults('New UCSC result available', 'Networks | 2025 | A-');
+    assert.equal(sent[1].subject, '[UCSC Results] New UCSC result available');
+    assert.match(sent[1].text, /New UCSC Student Portal Result/);
     assert.ok(email.getStatus().lastSentAt); assert.equal(email.getStatus().verified, true);
 });
 

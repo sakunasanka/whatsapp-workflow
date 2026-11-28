@@ -5,6 +5,7 @@ const { readConfig, requireConfig } = require('../lib/config');
 test('defaults use persistent local auth and dispatch is opt-in even when a token exists', () => {
     const config = readConfig({ GITHUB_ACCESS_TOKEN: 'test' });
     assert.equal(config.interval, 60000);
+    assert.equal(config.resultsInterval, 3600000);
     assert.equal(config.moodleTimeout, 60000);
     assert.equal(config.githubEnabled, false);
     assert.equal(config.whatsappEnabled, true);
@@ -41,5 +42,8 @@ test('invalid interval, port, URL and missing required fields fail early', () =>
     assert.throws(() => readConfig({ PORT: 'abc' }), /PORT/);
     assert.throws(() => readConfig({ MOODLE_URL: 'vle.example' }), /MOODLE_URL/);
     assert.throws(() => readConfig({ BOT_NOTIFY_URL: 'file:///tmp/test' }), /BOT_NOTIFY_URL/);
+    for (const value of ['abc', '0', '59999', '2147483648']) {
+        assert.throws(() => readConfig({ RESULTS_POLL_INTERVAL_MS: value }), /RESULTS_POLL_INTERVAL_MS/);
+    }
     assert.throws(() => requireConfig(readConfig({}), ['secret']), /Missing configuration/);
 });

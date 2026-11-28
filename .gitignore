@@ -7,3 +7,4 @@ node_modules/
 .moodle-state.json.*.tmp
 .moodle-state.json.email
 .moodle-state.json.email.*.tmp
+.ucsc-results-state.json*

@@ -5,6 +5,7 @@ const { createApp } = require('./lib/api');
 const { createWhatsAppChannel } = require('./lib/whatsapp');
 const { createEmailChannel } = require('./lib/email');
 const { createChannelPollers } = require('./lib/channel-pollers');
+const { createResultsPoller } = require('./lib/results-poller');
 const { formatMessage } = require('./lib/poller');
 const { dispatch } = require('./lib/github');
 
@@ -25,6 +26,13 @@ async function main() {
         email,
     };
     const pollers = await createChannelPollers(config, channels);
+    const resultsPoller = createResultsPoller(config, {
+        whatsapp: {
+            getStatus: whatsapp.getStatus,
+            send: (title, message) => whatsapp.sendMessage(config.groupId, `🔔 *${title}*\n\n${message}`),
+        },
+        email: { getStatus: email.getStatus, send: email.sendResults },
+    });
     const app = createApp({
         client: { sendMessage: whatsapp.sendMessage }, secret: config.secret, groupId: config.groupId,
         isReady: () => whatsapp.getStatus().ready, whatsappEnabled: config.whatsappEnabled,
@@ -51,6 +59,7 @@ async function main() {
     server.on('error', error => { console.error(`API could not start: ${error.code}`); process.exit(1); });
     const shutdown = async () => {
         pollers.stop();
+        resultsPoller.stop();
         server.close();
         email.close();
         try { await whatsapp.stop(); } finally { process.exit(0); }
@@ -61,6 +70,7 @@ async function main() {
     if (email.getStatus().lastError) console.error(email.getStatus().lastError);
     // Both pollers establish their baselines immediately, even while WhatsApp is linking.
     pollers.start();
+    resultsPoller.start();
     // A slow or failed WhatsApp startup must never block email or the HTTP API.
     void whatsapp.start();
 }

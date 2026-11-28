@@ -1,12 +1,18 @@
 # VLE notifications to WhatsApp and email
 
-This bot checks your Moodle VLE notification inbox and forwards new notifications through independently enabled WhatsApp and email channels. WhatsApp uses `WA_GROUP_ID`; email uses `EMAIL_TO`.
+This bot checks your Moodle VLE notification inbox and the UCSC student portal results page, forwarding new notifications through independently enabled WhatsApp and email channels. WhatsApp uses `WA_GROUP_ID`; email uses `EMAIL_TO`.
 
 ```text
-Moodle VLE → independent delivery progress → WhatsApp group and/or email inbox
+Moodle VLE / UCSC results → independent delivery progress → WhatsApp group and/or email inbox
 ```
 
-`npm start` runs the HTTP API and the enabled VLE delivery channels. WhatsApp is on by default; email is off until you configure it. GitHub Actions is optional and is not needed for this flow.
+`npm start` runs the HTTP API and the enabled notification channels. WhatsApp is on by default; email is off until you configure it. GitHub Actions is optional and is not needed for this flow.
+
+## UCSC student portal result alerts
+
+Set `UCSC_INDEX_NO` and `UCSC_NIC` in `.env` to your own student portal credentials. Results are checked hourly by default; adjust `RESULTS_POLL_INTERVAL_MS` if needed (minimum 60 seconds). The first successful poll saves the current results as a baseline without sending alerts. Later polls notify each enabled channel when a new result entry appears. WhatsApp and email use separate checkpoints, so a failed delivery retries without duplicating alerts to a channel that already succeeded. The results state files contain hashed identifiers, not credentials or result text.
+
+Result alerts follow `WHATSAPP_ENABLED` and `EMAIL_ENABLED`; both can be disabled independently. The Moodle poll interval and its state files are unaffected. Keep `UCSC_NIC` private and do not commit `.env`.
 
 ## Enable Gmail alerts
 
@@ -103,6 +109,9 @@ Optional settings:
 | `WA_AUTH_PATH` | `.wwebjs_auth` in the project; saves your linked-device session |
 | `POLLER_STATE_FILE` | `.moodle-state.json`; WhatsApp delivery checkpoint |
 | `EMAIL_STATE_FILE` | `.moodle-state.json.email`; independent email delivery checkpoint |
+| `UCSC_INDEX_NO`, `UCSC_NIC` | Credentials for the UCSC student portal results page |
+| `RESULTS_POLL_INTERVAL_MS` | `600000` (ten minutes); UCSC results polling interval, minimum `60000` |
+| `RESULTS_STATE_FILE` | `.ucsc-results-state.json`; channel-specific result checkpoints are stored beside it |
 | `PUPPETEER_EXECUTABLE_PATH` | Platform-specific Chrome/Chromium executable |
 | `ENABLE_GITHUB_DISPATCH` | `false`; set to `true` only if you also want GitHub repository dispatches |
 | `GITHUB_ACCESS_TOKEN`, `GITHUB_REPO` | Used only by the optional GitHub path |
